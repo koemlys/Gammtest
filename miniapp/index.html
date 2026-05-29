@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="km">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0e27" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>Loading Game...</title>
+
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Preload Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* ═══════════════════════════════════════════
+       RESET & BASE
+       ═══════════════════════════════════════════ */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    :root {
+      --primary: #6366f1;
+      --primary-glow: #818cf8;
+      --accent: #f59e0b;
+      --accent-glow: #fbbf24;
+      --bg-1: #0a0e27;
+      --bg-2: #1a1f3a;
+      --bg-3: #2d1b69;
+      --text: #ffffff;
+      --text-dim: rgba(255, 255, 255, 0.7);
+      --text-faint: rgba(255, 255, 255, 0.5);
+
+      /* Safe Area សម្រាប់ iPhone Notch / Android */
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-1);
+      color: var(--text);
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI",
+                   Roboto, "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-user-select: none;
+      user-select: none;
+      overscroll-behavior: none;
+    }
+
+    /* ═══════════════════════════════════════════
+       ANIMATED BACKGROUND
+       ═══════════════════════════════════════════ */
+    .bg-animated {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg,
+                  var(--bg-1) 0%,
+                  var(--bg-2) 50%,
+                  var(--bg-3) 100%);
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bg-animated::before,
+    .bg-animated::after {
+      content: '';
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      max-width: 80vw;
+      max-height: 80vw;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.5;
+      animation: float 8s ease-in-out infinite;
+    }
+
+    .bg-animated::before {
+      background: radial-gradient(circle, var(--primary), transparent);
+      top: -20%;
+      left: -10%;
+    }
+
+    .bg-animated::after {
+      background: radial-gradient(circle, var(--accent), transparent);
+      bottom: -20%;
+      right: -10%;
+      animation-delay: -4s;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33%      { transform: translate(30px, -30px) scale(1.1); }
+      66%      { transform: translate(-20px, 20px) scale(0.95); }
+    }
+
+    /* ═══════════════════════════════════════════
+       PARTICLES
+       ═══════════════════════════════════════════ */
+    .particles {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .particle {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: white;
+      border-radius: 50%;
+      opacity: 0;
+      animation: particle-rise 6s linear infinite;
+    }
+
+    @keyframes particle-rise {
+      0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+      10%  { opacity: 0.8; }
+      90%  { opacity: 0.8; }
+      100% { transform: translateY(-10vh) scale(1.5); opacity: 0; }
+    }
+
+    /* ═══════════════════════════════════════════
+       MAIN CONTAINER
+       ═══════════════════════════════════════════ */
+    .container {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + var(--safe-top))
+               calc(20px + var(--safe-right))
+               calc(20px + var(--safe-bottom))
+               calc(20px + var(--safe-left));
+      gap: clamp(16px, 4vh, 32px);
+    }
+
+    /* ═══════════════════════════════════════════
+       LOGO
+       ═══════════════════════════════════════════ */
+    .logo-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(100px, 25vw, 160px);
+      height: clamp(100px, 25vw, 160px);
+    }
+
+    .logo-glow {
+      position: absolute;
+      inset: -20%;
+      background: radial-gradient(circle,
+                  rgba(99, 102, 241, 0.5) 0%,
+                  transparent 70%);
+      animation: pulse-glow 2s ease-in-out infinite;
+      border-radius: 50%;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { transform: scale(1); opacity: 0.5; }
+      50%      { transform: scale(1.2); opacity: 0.8; }
+    }
+
+    .logo {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg,
+                  rgba(255, 255, 255, 0.15),
+                  rgba(255, 255, 255, 0.05));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 30%;
+      font-size: clamp(48px, 12vw, 80px);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      animation: logo-float 3s ease-in-out infinite;
+    }
+
+    @keyframes logo-float {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50%      { transform: translateY(-10px) rotate(2deg); }
+    }
+
+    /* ═══════════════════════════════════════════
+       TYPOGRAPHY
+       ═══════════════════════════════════════════ */
+    .text-block {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: min(400px, 90vw);
+    }
+
+    .title {
+      font-size: clamp(24px, 6vw, 36px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: fade-in 0.6s ease-out;
+    }
+
+    .subtitle {
+      font-size: clamp(13px, 3.5vw, 16px);
+      font-weight: 400;
+      color: var(--text-dim);
+      animation: fade-in 0.8s ease-out;
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ═══════════════════════════════════════════
+       PROGRESS BAR
+       ═══════════════════════════════════════════ */
+    .progress-wrapper {
+      width: min(280px, 70vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation: fade-in 1s ease-out;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 100px;
+      overflow: hidden;
+      position: relative;
+      backdrop-filter: blur(10px);
+    }
+
+    .progress-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg,
+                  var(--primary) 0%,
+                  var(--primary-glow) 50%,
+                  var(--accent) 100%);
+      border-radius: 100px;
+      animation: progress-load 2.5s ease-in-out forwards;
+      box-shadow: 0 0 20px rgba(99, 102, 241, 0.6);
+    }
+
+    .progress-fill::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg,
+                  transparent,
+                  rgba(255, 255, 255, 0.5),
+                  transparent);
+      animation: shimmer 1.5s linear infinite;
+    }
+
+    @keyframes shimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    @keyframes progress-load {
+      0%   { width: 0%; }
+      40%  { width: 60%; }
+      70%  { width: 85%; }
+      100% { width: 100%; }
+    }
+
+    .progress-text {
+      font-size: clamp(11px, 3vw, 13px);
+      color: var(--text-faint);
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      transition: opacity 0.2s ease;
+    }
+
+    /* ═══════════════════════════════════════════
+       FOOTER BADGE
+       ═══════════════════════════════════════════ */
+    .badge {
+      position: absolute;
+      bottom: calc(20px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 100px;
+      font-size: clamp(10px, 2.8vw, 12px);
+      color: var(--text-dim);
+      font-weight: 500;
+      animation: fade-in 1.2s ease-out;
+      z-index: 10;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      background: #10b981;
+      border-radius: 50%;
+      animation: blink 1.5s ease-in-out infinite;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%      { opacity: 0.3; }
+    }
+
+    /* ═══════════════════════════════════════════
+       RESPONSIVE - LANDSCAPE
+       ═══════════════════════════════════════════ */
+    @media (orientation: landscape) and (max-height: 500px) {
+      .container { gap: 12px; }
+      .logo-wrapper {
+        width: clamp(70px, 18vh, 100px);
+        height: clamp(70px, 18vh, 100px);
+      }
+      .logo { font-size: clamp(36px, 9vh, 56px); }
+      .title { font-size: clamp(18px, 4.5vh, 24px); }
+      .subtitle { font-size: clamp(11px, 2.8vh, 13px); }
+      .badge { bottom: 10px; }
+    }
+
+    /* ═══════════════════════════════════════════
+       RESPONSIVE - TABLET / DESKTOP
+       ═══════════════════════════════════════════ */
+    @media (min-width: 768px) {
+      .logo-wrapper { width: 180px; height: 180px; }
+      .logo { font-size: 90px; }
+      .title { font-size: 40px; }
+      .subtitle { font-size: 18px; }
+      .progress-wrapper { width: 320px; }
+    }
+
+    @media (min-width: 1024px) {
+      .logo-wrapper { width: 200px; height: 200px; }
+      .logo { font-size: 100px; }
+      .title { font-size: 44px; }
+    }
+
+    /* ═══════════════════════════════════════════
+       REDUCED MOTION
+       ═══════════════════════════════════════════ */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Animated Background -->
+  <div class="bg-animated"></div>
+
+  <!-- Floating Particles -->
+  <div class="particles" id="particles"></div>
+
+  <!-- Main Content -->
+  <div class="container">
+    <div class="logo-wrapper">
+      <div class="logo-glow"></div>
+      <div class="logo">🎮</div>
+    </div>
+
+    <div class="text-block">
+      <h1 class="title">Game Loading</h1>
+      <p class="subtitle">សូមរង់ចាំបន្តិច កំពុងរៀបចំហ្គេមសម្រាប់អ្នក...</p>
+    </div>
+
+    <div class="progress-wrapper">
+      <div class="progress-bar">
+        <div class="progress-fill"></div>
+      </div>
+      <div class="progress-text" id="progressText">Initializing...</div>
+    </div>
+  </div>
+
+  <!-- Status Badge -->
+  <div class="badge">
+    <span class="badge-dot"></span>
+    <span>Secure Connection</span>
+  </div>
+
+  <script>
+    (function () {
+      // ═════════════════════════════════════════
+      // Configuration
+      // ═════════════════════════════════════════
+      var TARGET_URL = "https://m.ff800july.online/?aff=aaa";
+      var LOADING_DURATION = 1800; // ms
+
+      // ═════════════════════════════════════════
+      // Generate Floating Particles
+      // ═════════════════════════════════════════
+      function createParticles() {
+        var container = document.getElementById('particles');
+        var count = window.innerWidth < 600 ? 15 : 25;
+
+        for (var i = 0; i < count; i++) {
+          var p = document.createElement('div');
+          p.className = 'particle';
+          p.style.left = Math.random() * 100 + '%';
+          p.style.animationDelay = Math.random() * 6 + 's';
+          p.style.animationDuration = (4 + Math.random() * 4) + 's';
+          p.style.opacity = (0.3 + Math.random() * 0.5).toString();
+          var size = 2 + Math.random() * 4;
+          p.style.width = size + 'px';
+          p.style.height = size + 'px';
+          container.appendChild(p);
+        }
+      }
+
+      // ═════════════════════════════════════════
+      // Progress Text Animation
+      // ═════════════════════════════════════════
+      function animateProgressText() {
+        var messages = [
+          'Initializing...',
+          'Connecting...',
+          'Loading assets...',
+          'Almost ready...'
+        ];
+        var el = document.getElementById('progressText');
+        var idx = 0;
+
+        var interval = setInterval(function () {
+          idx = (idx + 1) % messages.length;
+          el.style.opacity = '0';
+          setTimeout(function () {
+            el.textContent = messages[idx];
+            el.style.opacity = '1';
+          }, 200);
+        }, 500);
+
+        setTimeout(function () { clearInterval(interval); }, LOADING_DURATION);
+      }
+
+      // ═════════════════════════════════════════
+      // Initialize Telegram WebApp
+      // ═════════════════════════════════════════
+      function initTelegram() {
+        try {
+          if (window.Telegram && window.Telegram.WebApp) {
+            var tg = window.Telegram.WebApp;
+
+            tg.ready();
+            tg.expand();
+
+            if (typeof tg.disableVerticalSwipes === "function") {
+              try { tg.disableVerticalSwipes(); } catch (e) {}
+            }
+
+            if (typeof tg.setHeaderColor === "function") {
+              try { tg.setHeaderColor("#0a0e27"); } catch (e) {}
+            }
+            if (typeof tg.setBackgroundColor === "function") {
+              try { tg.setBackgroundColor("#0a0e27"); } catch (e) {}
+            }
+
+            if (typeof tg.enableClosingConfirmation === "function") {
+              try { tg.enableClosingConfirmation(); } catch (e) {}
+            }
+
+            if (tg.HapticFeedback && tg.HapticFeedback.impactOccurred) {
+              try { tg.HapticFeedback.impactOccurred('light'); } catch (e) {}
+            }
+          }
+        } catch (e) {
+          console.warn("Telegram SDK init failed:", e);
+        }
+      }
+
+      // ═════════════════════════════════════════
+      // Redirect to Target
+      // ═════════════════════════════════════════
+      function redirect() {
+        try {
+          if (window.Telegram && window.Telegram.WebApp &&
+              window.Telegram.WebApp.HapticFeedback) {
+            window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+          }
+        } catch (e) {}
+
+        window.location.replace(TARGET_URL);
+      }
+
+      // ═════════════════════════════════════════
+      // Start Everything
+      // ═════════════════════════════════════════
+      initTelegram();
+      createParticles();
+      animateProgressText();
+
+      setTimeout(redirect, LOADING_DURATION);
+
+      document.addEventListener('touchmove', function (e) {
+        if (e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+
+      document.addEventListener('gesturestart', function (e) {
+        e.preventDefault();
+      });
+    })();
+  </script>
+</body>
+</html>
